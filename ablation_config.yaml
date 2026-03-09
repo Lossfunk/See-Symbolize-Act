@@ -1,0 +1,279 @@
+# Ablation Study Configuration: Symbolic Noise Robustness
+# Version: 2.0 (Revised with Realistic Noise Levels)
+# Date: 2025-10-28
+
+ablation_study:
+  name: "symbolic_noise_robustness_realistic"
+  version: "2.0"
+  description: "Combined coordinate noise + object dropout with realistic noise levels matching actual VLM detection errors"
+
+  # Realistic noise levels matching actual detection quality
+  noise_levels:
+    # Coordinate noise (σ): Gaussian noise added to x,y coordinates
+    # Frame size: 160×210 pixels (Atari)
+    coordinate_noise_sigma:
+      - 0.000  # 0 px - Perfect baseline
+      - 0.025  # ~4-5 px - Better than Claude actual
+      - 0.050  # ~8-10 px - Claude-level (matches 8.7px avg actual error)
+      - 0.100  # ~16-20 px - Gemini-level (poor detection)
+
+    # Object dropout (p): Probability of removing each detected object
+    dropout_probability:
+      - 0.0    # No dropout - Perfect recall
+      - 0.1    # 10% missing - High quality (F1 ~0.7-0.8)
+      - 0.2    # 20% missing - Medium quality (F1 ~0.5-0.6)
+      - 0.3    # 30% missing - Poor quality (F1 ~0.2, Gemini-level)
+
+  # Experimental Design: Focused on key scenarios (Option 2 from plan)
+  experimental_design: "focused_12_experiments"
+
+  experiments:
+    # Baseline (perfect)
+    - id: 1
+      sigma: 0.000
+      dropout_p: 0.0
+      label: "baseline_perfect"
+      scenario: "Baseline (perfect detection)"
+
+    # Noise-only tests
+    - id: 2
+      sigma: 0.025
+      dropout_p: 0.0
+      label: "small_noise_only"
+      scenario: "Small noise only"
+
+    - id: 3
+      sigma: 0.050
+      dropout_p: 0.0
+      label: "claude_noise_only"
+      scenario: "Claude-level noise only"
+      critical: true
+      expected: "Should maintain >80% baseline performance"
+
+    - id: 4
+      sigma: 0.100
+      dropout_p: 0.0
+      label: "gemini_noise_only"
+      scenario: "Gemini-level noise only"
+      critical: true
+
+    # Dropout-only tests
+    - id: 5
+      sigma: 0.000
+      dropout_p: 0.1
+      label: "mild_dropout_only"
+      scenario: "Mild dropout only"
+
+    - id: 6
+      sigma: 0.000
+      dropout_p: 0.3
+      label: "high_dropout_only"
+      scenario: "High dropout only"
+
+    # Combined: Good detection (Claude-like)
+    - id: 7
+      sigma: 0.025
+      dropout_p: 0.1
+      label: "good_detection"
+      scenario: "Good detection (Claude-like)"
+
+    # Combined: Medium detection
+    - id: 8
+      sigma: 0.050
+      dropout_p: 0.2
+      label: "medium_detection"
+      scenario: "Medium detection"
+      critical: true
+      expected: "Claude actual performance proxy"
+
+    # Combined: Poor detection (Gemini-like)
+    - id: 9
+      sigma: 0.100
+      dropout_p: 0.3
+      label: "poor_detection_gemini"
+      scenario: "Poor detection (Gemini-like)"
+      critical: true
+      expected: ">50% degradation, explains Gemini gameplay failure"
+
+    # Additional key points
+    - id: 10
+      sigma: 0.050
+      dropout_p: 0.1
+      label: "claude_noise_mild_dropout"
+      scenario: "Claude noise + mild dropout"
+
+    - id: 11
+      sigma: 0.100
+      dropout_p: 0.1
+      label: "gemini_noise_mild_dropout"
+      scenario: "Gemini noise + mild dropout"
+
+    - id: 12
+      sigma: 0.075
+      dropout_p: 0.2
+      label: "midpoint_test"
+      scenario: "Midpoint test"
+
+    # Additional high noise experiments for gradient
+    - id: 13
+      sigma: 0.150
+      dropout_p: 0.0
+      label: "very_high_noise"
+      scenario: "Very high noise only"
+
+    - id: 14
+      sigma: 0.200
+      dropout_p: 0.0
+      label: "extreme_noise"
+      scenario: "Extreme noise only"
+
+    - id: 15
+      sigma: 0.250
+      dropout_p: 0.0
+      label: "ultra_high_noise"
+      scenario: "Ultra high noise (~40-50px)"
+
+    - id: 16
+      sigma: 0.300
+      dropout_p: 0.0
+      label: "catastrophic_noise"
+      scenario: "Catastrophic noise (~48-60px)"
+
+    - id: 17
+      sigma: 0.400
+      dropout_p: 0.0
+      label: "extreme_noise"
+      scenario: "Extreme noise (~64-80px)"
+
+  # Models to test
+  models:
+    - name: "claude-4-sonnet"
+      display_name: "Claude-4-Sonnet"
+      actual_detection:
+        f1: 0.715
+        iou: 0.533
+        avg_center_distance_px: 8.7
+        sigma_equivalent: 0.050
+
+    - name: "gemini-2.5-pro"
+      display_name: "Gemini-2.5-Pro"
+      actual_detection:
+        f1: 0.189
+        iou: 0.202
+        avg_center_distance_px: 18.0  # estimated
+        sigma_equivalent: 0.100
+
+  # Games to test
+  games:
+    - name: "pong"
+      display_name: "Pong"
+      complexity: "simple"
+      typical_objects: 3
+
+    - name: "breakout"
+      display_name: "Breakout"
+      complexity: "medium"
+      typical_objects: 8-15
+
+    - name: "spaceinvaders"
+      display_name: "SpaceInvaders"
+      complexity: "complex"
+      typical_objects: 20-30
+
+  # Evaluation settings
+  evaluation:
+    frames_per_experiment: 600
+    seeds: [42, 123, 456]  # Multiple seeds for variance estimation (optional)
+    use_single_seed: true  # Set true for faster runs
+    primary_seed: 42
+
+    # Performance metrics to track
+    metrics:
+      - "final_reward"
+      - "cumulative_reward_by_frame"
+      - "degradation_vs_baseline"
+      - "percent_degradation"
+      - "avg_coordinate_error"
+      - "actual_dropout_rate"
+      - "frames_with_critical_missing"  # Missing ball/paddle
+
+  # Logging configuration
+  logging:
+    log_per_frame: true
+    log_summary: true
+    save_perturbed_symbols: true
+    save_original_symbols: true
+    log_noise_applied: true
+    output_dir: "./ablation_results"
+
+    # Directory structure
+    subdirs:
+      experiment_logs: "experiment_logs"
+      aggregated: "aggregated"
+      visualizations: "visualizations"
+      checkpoints: "checkpoints"
+
+    # What to save
+    save_frame_images: false  # Set true if you want visual debugging
+    save_videos: false
+    save_detailed_logs: true
+
+  # Analysis configuration
+  analysis:
+    baseline_experiment_id: 1  # ID for baseline comparison
+
+    # Thresholds for identifying critical degradation
+    thresholds:
+      minor_degradation_pct: 10
+      moderate_degradation_pct: 20
+      severe_degradation_pct: 50
+
+    # Statistical tests
+    run_interaction_tests: true  # Test if noise × dropout compound
+    run_threshold_analysis: true  # Find σ and p where performance drops >20%
+
+    # Figures to generate
+    generate_heatmaps: true
+    generate_degradation_curves: true
+    generate_comparison_bars: true
+
+  # Execution settings
+  execution:
+    parallel_experiments: false  # Set true if you have multiple API keys
+    max_concurrent: 1
+    retry_on_failure: true
+    max_retries: 3
+    save_checkpoint_every: 50  # frames
+
+  # Resource estimates
+  estimates:
+    total_experiments: 72  # 12 conditions × 2 models × 3 games
+    time_per_experiment_min: 45
+    total_time_hours: 54
+    parallel_time_hours: 18  # With 3 concurrent
+    cost_per_experiment_usd: 1.00
+    total_cost_usd: 72
+
+# Critical experiments for paper claims
+critical_experiments:
+  - id: 3
+    claim: "Performance at Claude detection level (8.7px)"
+    expected_result: "<30% degradation from baseline"
+
+  - id: 9
+    claim: "Performance at Gemini detection level (~18px + 30% dropout)"
+    expected_result: ">50% degradation, mechanistically explains Gemini failure"
+
+  - id: 8
+    claim: "Realistic Claude detection scenario"
+    expected_result: "Proxy for Claude's actual vision+symbol performance"
+
+# Paper integration notes
+paper_claims:
+  quantitative_threshold: "Symbolic grounding requires σ < 0.06 (~10px) for simple games, σ < 0.04 (~7px) for complex games"
+
+  claude_verdict: "Claude's 8.7px avg falls within threshold → symbols help (+81% to +264%)"
+
+  gemini_verdict: "Gemini's ~18px exceeds threshold by 2× → symbols hurt (SpaceInv -68%)"
+
+  main_contribution: "First quantitative thresholds for detection quality requirements in symbolic grounding"
