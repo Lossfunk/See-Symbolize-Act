@@ -2,7 +2,7 @@
 
 We test whether giving vision-language models explicit object coordinates improves their gameplay across Atari, VizDoom, and AI2-THOR. We find that symbolic grounding helps — but only when the model can accurately extract those symbols itself. Claude-4-Sonnet benefits consistently. GPT-4o and Gemini degrade.
 
-Preprint: 
+Preprint: https://arxiv.org/abs/2603.11601
 
 ---
 
