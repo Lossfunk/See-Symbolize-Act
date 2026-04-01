@@ -40,4 +40,34 @@ Models are accessed via AWS Bedrock or OpenRouter. Set the relevant environment 
 ```bash
 export OPENROUTER_API_KEY=...
 ```
+#### How to Run
+
+```bash
+python direct_frame_runner.py \
+  --env_name "ALE/Pong-v5" \
+  --provider openrouter \
+  --model_id anthropic/claude-sonnet-4 \
+  --api_key YOUR_OPENROUTER_KEY \
+  --game_type pong \
+  --num_frames 600 \
+  --seed 42 \
+  --output_dir ./experiments/
+```
+
+### 2. Gameplay Evaluation (Vision+Symbol)
+
+```bash
+python advance_game_runner.py \
+  --env_name "ALE/Pong-v5" \
+  --provider openrouter \
+  --model_id anthropic/claude-sonnet-4 \
+  --openrouter_key_file OPENROUTER_API_KEY.txt \
+  --detection_model anthropic/claude-sonnet-4 \
+  --game_type pong \
+  --num_frames 600 \
+  --seed 42 \
+  --output_dir ./experiments/
+```
+
+
 
